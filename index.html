@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Noakhali Government College</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9; /* slate-100 */
+        }
+        .dark body {
+            background-color: #020617; /* slate-950 */
+        }
+        .admin-view {
+            display: none;
+        }
+        .admin-view.active {
+            display: block;
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0; /* slate-200 */
+        }
+        .dark ::-webkit-scrollbar-track {
+            background: #1e293b; /* slate-800 */
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8; /* slate-400 */
+            border-radius: 10px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569; /* slate-600 */
+        }
+        /* Animation for modals */
+        .modal-enter {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        .modal-leave {
+            animation: fadeOut 0.2s ease-in forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0; transform: scale(0.95); }
+        }
+
+        /* Mobile sidebar specific styles */
+        .sidebar {
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            position: fixed;
+            z-index: 50;
+            height: 100vh;
+        }
+        .sidebar.open {
+            transform: translateX(0);
+        }
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 40;
+        }
+        .overlay.open {
+            display: block;
+        }
+        @media (min-width: 768px) {
+            .sidebar {
+                transform: translateX(0);
+                position: relative;
+                height: auto;
+            }
+            .overlay {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 dark:text-slate-200">
+
+    <!-- Admin Login Page -->
+    <div id="login-page" class="min-h-screen flex items-center justify-center bg-slate-100 dark:bg-slate-900 p-4">
+        <div class="w-full max-w-md">
+            <div class="bg-white dark:bg-slate-800 p-8 rounded-xl shadow-lg">
+                <div class="flex justify-center mb-6">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                </div>
+                <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-50 text-center mb-2">Admin Panel</h1>
+                <p class="text-slate-500 dark:text-slate-400 text-center mb-8">Noakhali Government College</p>
+                <form id="admin-login-form">
+                    <div class="mb-4">
+                        <label for="admin-email" class="block text-sm font-medium text-slate-700 dark:text-slate-200">Email Address</label>
+                        <input type="email" id="admin-email" required value="admin@college.com" class="mt-1 block w-full p-3 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-slate-50 dark:bg-slate-700">
+                    </div>
+                    <div class="mb-6">
+                        <label for="admin-password" class="block text-sm font-medium text-slate-700 dark:text-slate-200">Password</label>
+                        <input type="password" id="admin-password" required value="01301440744" class="mt-1 block w-full p-3 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-slate-50 dark:bg-slate-700">
+                    </div>
+                    <p id="login-error" class="text-red-500 text-sm mb-4 hidden"></p>
+                    <button type="submit" class="w-full bg-indigo-600 text-white font-semibold py-3 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 focus:ring-offset-slate-50 dark:focus:ring-offset-slate-800 transition">Login</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Admin Panel -->
+    <div id="admin-panel" class="hidden">
+        <div class="flex h-screen bg-slate-100 dark:bg-slate-900">
+            <!-- Overlay for mobile sidebar -->
+            <div id="sidebar-overlay" class="overlay md:hidden"></div>
+
+            <!-- Sidebar -->
+            <aside id="sidebar" class="sidebar w-64 flex-shrink-0 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex flex-col md:relative md:translate-x-0">
+                <div class="h-16 flex items-center justify-center border-b border-slate-200 dark:border-slate-700 px-4">
+                     <h1 class="text-xl font-bold text-slate-800 dark:text-slate-50 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                        Admin Panel
+                    </h1>
+                </div>
+                <nav class="flex-1 px-4 py-4 space-y-2">
+                    <a href="#" class="admin-nav-link flex items-center px-4 py-2 text-slate-700 dark:text-slate-300 rounded-md hover:bg-slate-100 dark:hover:bg-slate-700" data-view="dashboard">
+                        <svg class="h-5 w-5 mr-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                        Dashboard
+                    </a>
+                    <a href="#" class="admin-nav-link flex items-center px-4 py-2 text-slate-700 dark:text-slate-300 rounded-md hover:bg-slate-100 dark:hover:bg-slate-700" data-view="notices">
+                        <svg class="h-5 w-5 mr-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                        Manage Notices
+                    </a>
+                    <a href="#" class="admin-nav-link flex items-center px-4 py-2 text-slate-700 dark:text-slate-300 rounded-md hover:bg-slate-100 dark:hover:bg-slate-700" data-view="materials">
+                       <svg class="h-5 w-5 mr-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                        Manage Materials
+                    </a>
+                    <a href="#" class="admin-nav-link flex items-center px-4 py-2 text-slate-700 dark:text-slate-300 rounded-md hover:bg-slate-100 dark:hover:bg-slate-700" data-view="teachers">
+                        <svg class="h-5 w-5 mr-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                        Manage Teachers
+                    </a>
+                </nav>
+                <div class="mt-auto p-4 border-t border-slate-200 dark:border-slate-700">
+                    <p class="text-sm text-slate-500 dark:text-slate-400">&copy; 2025 NGC Admin</p>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <div class="flex-1 flex flex-col overflow-hidden">
+                <!-- Header -->
+                <header class="h-16 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between px-6">
+                    <div class="flex items-center">
+                        <button id="mobile-sidebar-toggle" class="md:hidden p-2 mr-3 rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                        </button>
+                        <h2 id="view-title" class="text-2xl font-semibold text-slate-800 dark:text-slate-100">Dashboard</h2>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button type="button" class="theme-toggle-btn p-2 rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+                            <svg class="theme-toggle-dark-icon hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+                            <svg class="theme-toggle-light-icon hidden w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" fill-rule="evenodd" clip-rule="evenodd"></path></svg>
+                        </button>
+                        <button id="logout-button" class="bg-red-500 text-white px-4 py-2 rounded-md text-sm font-semibold hover:bg-red-600 transition">Logout</button>
+                    </div>
+                </header>
+                <!-- Content Area -->
+                <main class="flex-1 overflow-x-hidden overflow-y-auto p-6">
+                    
+                    <!-- Dashboard View -->
+                    <div id="dashboard-view" class="admin-view active">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <div class="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-md flex items-center">
+                                <div class="bg-blue-100 dark:bg-blue-900/50 p-3 rounded-full mr-4"><svg class="h-6 w-6 text-blue-600 dark:text-blue-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg></div>
+                                <div>
+                                    <p class="text-sm text-slate-500 dark:text-slate-400">Total Notices</p>
+                                    <p id="total-notices" class="text-2xl font-bold">0</p>
+                                </div>
+                            </div>
+                            <div class="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-md flex items-center">
+                                <div class="bg-green-100 dark:bg-green-900/50 p-3 rounded-full mr-4"><svg class="h-6 w-6 text-green-600 dark:text-green-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></div>
+                                <div>
+                                    <p class="text-sm text-slate-500 dark:text-slate-400">Total Materials</p>
+                                    <p id="total-materials" class="text-2xl font-bold">0</p>
+                                </div>
+                            </div>
+                            <div class="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-md flex items-center">
+                                <div class="bg-purple-100 dark:bg-purple-900/50 p-3 rounded-full mr-4"><svg class="h-6 w-6 text-purple-600 dark:text-purple-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
+                                <div>
+                                    <p class="text-sm text-slate-500 dark:text-slate-400">Total Teachers</p>
+                                    <p id="total-teachers" class="text-2xl font-bold">0</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Manage Notices View -->
+                    <div id="notices-view" class="admin-view">
+                       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
+                           <h3 class="text-xl font-semibold mb-3 sm:mb-0">Notices</h3>
+                           <button id="add-notice-btn" class="w-full sm:w-auto bg-indigo-600 text-white px-4 py-2 rounded-md font-semibold hover:bg-indigo-700 transition">Add New Notice</button>
+                       </div>
+                       <div class="bg-white dark:bg-slate-800 rounded-lg shadow-md overflow-hidden">
+                           <div class="overflow-x-auto">
+                               <table class="w-full text-sm text-left">
+                                   <thead class="bg-slate-50 dark:bg-slate-700 text-slate-600 dark:text-slate-300 uppercase">
+                                       <tr>
+                                           <th class="px-6 py-3">Title</th>
+                                           <th class="px-6 py-3">Posted By</th>
+                                           <th class="px-6 py-3">Date</th>
+                                           <th class="px-6 py-3 text-right">Actions</th>
+                                       </tr>
+                                   </thead>
+                                   <tbody id="notices-table-body" class="divide-y divide-slate-200 dark:divide-slate-700">
+                                       <!-- Rows will be injected here from Firebase -->
+                                   </tbody>
+                               </table>
+                           </div>
+                       </div>
+                    </div>
+
+                    <!-- Manage Materials View -->
+                    <div id="materials-view" class="admin-view">
+                       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
+                           <h3 class="text-xl font-semibold mb-3 sm:mb-0">Study Materials</h3>
+                           <button id="add-material-btn" class="w-full sm:w-auto bg-indigo-600 text-white px-4 py-2 rounded-md font-semibold hover:bg-indigo-700 transition">Add New Material</button>
+                       </div>
+                        <div class="bg-white dark:bg-slate-800 rounded-lg shadow-md overflow-hidden">
+                           <div class="overflow-x-auto">
+                               <table class="w-full text-sm text-left">
+                                   <thead class="bg-slate-50 dark:bg-slate-700 text-slate-600 dark:text-slate-300 uppercase">
+                                       <tr>
+                                           <th class="px-6 py-3">Title</th>
+                                           <th class="px-6 py-3">Subject</th>
+                                           <th class="px-6 py-3">Uploaded By</th>
+                                           <th class="px-6 py-3 text-right">Actions</th>
+                                       </tr>
+                                   </thead>
+                                   <tbody id="materials-table-body" class="divide-y divide-slate-200 dark:divide-slate-700">
+                                       <!-- Rows will be injected here from Firebase -->
+                                   </tbody>
+                               </table>
+                           </div>
+                       </div>
+                    </div>
+
+                    <!-- Manage Teachers View -->
+                    <div id="teachers-view" class="admin-view">
+                       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
+                           <h3 class="text-xl font-semibold mb-3 sm:mb-0">Teachers</h3>
+                           <button id="add-teacher-btn" class="w-full sm:w-auto bg-indigo-600 text-white px-4 py-2 rounded-md font-semibold hover:bg-indigo-700 transition">Add New Teacher</button>
+                       </div>
+                       <div class="bg-white dark:bg-slate-800 rounded-lg shadow-md overflow-hidden">
+                           <div class="overflow-x-auto">
+                               <table class="w-full text-sm text-left">
+                                   <thead class="bg-slate-50 dark:bg-slate-700 text-slate-600 dark:text-slate-300 uppercase">
+                                       <tr>
+                                           <th class="px-6 py-3">Name</th>
+                                           <th class="px-6 py-3">Email</th>
+                                           <th class="px-6 py-3">Subject</th>
+                                           <th class="px-6 py-3 text-right">Actions</th>
+                                       </tr>
+                                   </thead>
+                                   <tbody id="teachers-table-body" class="divide-y divide-slate-200 dark:divide-slate-700">
+                                       <!-- Rows will be injected here from Firebase -->
+                                   </tbody>
+                               </table>
+                           </div>
+                       </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Add/Edit -->
+    <div id="form-modal" class="hidden fixed inset-0 bg-slate-900 bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div id="modal-content" class="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-lg modal-enter">
+            <div class="p-6 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
+                <h3 id="modal-title" class="text-xl font-semibold">Modal Title</h3>
+                <button id="modal-close-button" class="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form id="modal-form" class="p-6">
+                <!-- Form fields will be injected here -->
+            </form>
+            <div class="p-4 bg-slate-50 dark:bg-slate-700/50 flex justify-end space-x-3 rounded-b-lg">
+                <button id="modal-cancel-btn" type="button" class="bg-slate-200 dark:bg-slate-600 text-slate-800 dark:text-slate-200 px-4 py-2 rounded-md font-semibold hover:bg-slate-300 dark:hover:bg-slate-500 transition">Cancel</button>
+                <button id="modal-save-btn" type="submit" form="modal-form" class="bg-indigo-600 text-white px-4 py-2 rounded-md font-semibold hover:bg-indigo-700 transition">Save</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Confirmation Modal for Deletion -->
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900 bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div id="confirm-modal-content" class="bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-sm modal-enter">
+            <div class="p-6 text-center">
+                 <svg class="mx-auto mb-4 text-slate-400 w-12 h-12 dark:text-slate-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 11V6m0 8h.01M19 10a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                </svg>
+                <h3 id="confirm-modal-title" class="mb-5 text-lg font-normal text-slate-600 dark:text-slate-300">Are you sure?</h3>
+                <button id="confirm-delete-btn" class="text-white bg-red-600 hover:bg-red-700 font-medium rounded-lg text-sm inline-flex items-center px-5 py-2.5 text-center mr-2">
+                    Yes, I'm sure
+                </button>
+                <button id="cancel-delete-btn" class="text-slate-500 bg-white hover:bg-slate-100 rounded-lg border border-slate-200 text-sm font-medium px-5 py-2.5 hover:text-slate-900 dark:bg-slate-700 dark:text-slate-300 dark:border-slate-500 dark:hover:text-white dark:hover:bg-slate-600">
+                    No, cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+    // Import Firebase modules
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Your web app's Firebase configuration
+        const firebaseConfig = {
+          apiKey: "AIzaSyDcjKX1mTptsGiETvBkE_BXmacOVCvsiEk",
+          authDomain: "noakhali-college.firebaseapp.com",
+          projectId: "noakhali-college",
+          storageBucket: "noakhali-college.firebasestorage.app",
+          messagingSenderId: "708348971361",
+          appId: "1:708348971361:web:ea4db719e60cf3cb9d1d20",
+          measurementId: "G-RXZYR7M7JX"
+        };
+
+        // Initialize Firebase ONCE
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        // Enable debug logging for Firestore (optional, remove in production)
+        setLogLevel('debug');
+
+        // Set auth persistence to local
+        setPersistence(auth, browserLocalPersistence);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- THEME TOGGLE LOGIC ---
+            const themeToggleButtons = document.querySelectorAll('.theme-toggle-btn');
+            const themeToggleDarkIcons = document.querySelectorAll('.theme-toggle-dark-icon');
+            const themeToggleLightIcons = document.querySelectorAll('.theme-toggle-light-icon');
+
+            const setTheme = (isDark) => {
+                if (isDark) {
+                    document.documentElement.classList.add('dark');
+                    localStorage.setItem('admin-theme', 'dark');
+                    themeToggleDarkIcons.forEach(i => i.classList.remove('hidden')); // Show dark icon
+                    themeToggleLightIcons.forEach(i => i.classList.add('hidden'));  // Hide light icon
+                } else {
+                    document.documentElement.classList.remove('dark');
+                    localStorage.setItem('admin-theme', 'light');
+                    themeToggleDarkIcons.forEach(i => i.classList.add('hidden'));   // Hide dark icon
+                    themeToggleLightIcons.forEach(i => i.classList.remove('hidden'));// Show light icon
+                }
+            };
+
+            // Apply theme on load
+            if (localStorage.getItem('admin-theme') === 'dark' || (!('admin-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                setTheme(true);
+            } else {
+                setTheme(false);
+            }
+            
+            themeToggleButtons.forEach(btn => {
+                btn.addEventListener('click', () => setTheme(!document.documentElement.classList.contains('dark')));
+            });
+
+            // --- DOM ELEMENTS ---
+            const loginPage = document.getElementById('login-page');
+            const adminPanel = document.getElementById('admin-panel');
+            const loginForm = document.getElementById('admin-login-form');
+            const logoutButton = document.getElementById('logout-button');
+            const viewTitle = document.getElementById('view-title');
+            const adminNavLinks = document.querySelectorAll('.admin-nav-link');
+            const adminViews = document.querySelectorAll('.admin-view');
+            
+            // Mobile sidebar elements
+            const sidebar = document.getElementById('sidebar');
+            const mobileSidebarToggle = document.getElementById('mobile-sidebar-toggle');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+
+            // --- MODAL ELEMENTS ---
+            const formModal = document.getElementById('form-modal');
+            const modalContent = document.getElementById('modal-content');
+            const modalTitle = document.getElementById('modal-title');
+            const modalForm = document.getElementById('modal-form');
+            const modalCancelBtn = document.getElementById('modal-cancel-btn');
+            const modalCloseButton = document.getElementById('modal-close-button'); // New close button for modal
+            let currentEditingId = null;
+            
+            // --- CONFIRM MODAL ELEMENTS ---
+            const confirmModal = document.getElementById('confirm-modal');
+            const confirmModalTitle = document.getElementById('confirm-modal-title');
+            const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+            const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+            let deleteResolver = null;
+
+
+            // --- MOBILE SIDEBAR LOGIC ---
+            mobileSidebarToggle.addEventListener('click', () => {
+                sidebar.classList.toggle('open');
+                sidebarOverlay.classList.toggle('open');
+            });
+
+            sidebarOverlay.addEventListener('click', () => {
+                sidebar.classList.remove('open');
+                sidebarOverlay.classList.remove('open');
+            });
+
+
+            // --- AUTHENTICATION ---
+            onAuthStateChanged(auth, user => {
+                if (user) {
+                    // User is signed in
+                    loginPage.classList.add('hidden');
+                    adminPanel.classList.remove('hidden');
+                    initializeApp(); // Initialize the admin panel content and listeners
+                } else {
+                    // User is signed out
+                    adminPanel.classList.add('hidden');
+                    loginPage.classList.remove('hidden');
+                }
+            });
+
+            loginForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const email = document.getElementById('admin-email').value;
+                const password = document.getElementById('admin-password').value;
+                const errorEl = document.getElementById('login-error');
+                errorEl.classList.add('hidden');
+
+                try {
+                    await signInWithEmailAndPassword(auth, email, password);
+                    // onAuthStateChanged will handle the UI switch
+                } catch (error) {
+                    console.error("Login failed:", error);
+                    errorEl.textContent = 'Invalid admin credentials.';
+                    errorEl.classList.remove('hidden');
+                    gsap.from(errorEl, { x: -10, duration: 0.5, ease: 'elastic.out(1, 0.3)'});
+                }
+            });
+
+            logoutButton.addEventListener('click', async () => {
+                try {
+                    await signOut(auth);
+                    // onAuthStateChanged will handle the UI switch
+                } catch (error) {
+                    console.error("Logout failed:", error);
+                }
+            });
+
+            // --- NAVIGATION ---
+            const switchView = (viewId) => {
+                const targetView = document.getElementById(`${viewId}-view`);
+                if (!targetView) return;
+
+                adminViews.forEach(view => {
+                    if(view.classList.contains('active')) {
+                        gsap.to(view, { autoAlpha: 0, duration: 0.2, onComplete: () => {
+                            view.classList.remove('active');
+                            targetView.classList.add('active');
+                            gsap.fromTo(targetView, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.3 });
+                        }});
+                    } else if (view.id === `${viewId}-view`) { // Handle initial active state or direct switch if no active found
+                        view.classList.add('active');
+                        gsap.fromTo(view, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.3 });
+                    }
+                });
+
+                adminNavLinks.forEach(link => {
+                    link.classList.remove('bg-indigo-100', 'dark:bg-indigo-900/50', 'text-indigo-600', 'dark:text-indigo-300', 'font-semibold');
+                    if (link.dataset.view === viewId) {
+                        link.classList.add('bg-indigo-100', 'dark:bg-indigo-900/50', 'text-indigo-600', 'dark:text-indigo-300', 'font-semibold');
+                        viewTitle.textContent = link.textContent.trim();
+                    }
+                });
+
+                // Close mobile sidebar if open
+                if (sidebar.classList.contains('open')) {
+                    sidebar.classList.remove('open');
+                    sidebarOverlay.classList.remove('open');
+                }
+            };
+
+            adminNavLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    switchView(link.dataset.view);
+                });
+            });
+
+            // --- RENDER FUNCTIONS using data from Firestore ---
+            const renderNoticesTable = (notices) => {
+                const tbody = document.getElementById('notices-table-body');
+                tbody.innerHTML = notices.map(n => `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                        <td class="px-6 py-4 font-medium">${n.title}</td>
+                        <td class="px-6 py-4 text-slate-500 dark:text-slate-400">${n.postedBy}</td>
+                        <td class="px-6 py-4 text-slate-500 dark:text-slate-400">${n.date}</td>
+                        <td class="px-6 py-4 text-right space-x-2">
+                            <button class="edit-btn text-blue-500 hover:text-blue-700" data-type="notice" data-id="${n.id}">Edit</button>
+                            <button class="delete-btn text-red-500 hover:text-red-700" data-type="notice" data-id="${n.id}">Delete</button>
+                        </td>
+                    </tr>
+                `).join('');
+            };
+            
+            const renderMaterialsTable = (materials) => {
+                const tbody = document.getElementById('materials-table-body');
+                tbody.innerHTML = materials.map(m => `
+                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                        <td class="px-6 py-4 font-medium">${m.title}</td>
+                        <td class="px-6 py-4 text-slate-500 dark:text-slate-400">${m.subject}</td>
+                        <td class="px-6 py-4 text-slate-500 dark:text-slate-400">${m.uploadedBy}</td>
+                        <td class="px-6 py-4 text-right space-x-2">
+                            <button class="edit-btn text-blue-500 hover:text-blue-700" data-type="material" data-id="${m.id}">Edit</button>
+                            <button class="delete-btn text-red-500 hover:text-red-700" data-type="material" data-id="${m.id}">Delete</button>
+                        </td>
+                    </tr>
+                `).join('');
+            };
+            
+            const renderTeachersTable = (teachers) => {
+                const tbody = document.getElementById('teachers-table-body');
+                tbody.innerHTML = teachers.map(t => `
+                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                        <td class="px-6 py-4 font-medium">${t.name}</td>
+                        <td class="px-6 py-4 text-slate-500 dark:text-slate-400">${t.email}</td>
+                        <td class="px-6 py-4 text-slate-500 dark:text-slate-400">${t.subject}</td>
+                        <td class="px-6 py-4 text-right space-x-2">
+                            <button class="edit-btn text-blue-500 hover:text-blue-700" data-type="teacher" data-id="${t.id}">Edit</button>
+                            <button class="delete-btn text-red-500 hover:text-red-700" data-type="teacher" data-id="${t.id}">Delete</button>
+                        </td>
+                    </tr>
+                `).join('');
+            };
+            
+            // --- MODAL & FORM LOGIC ---
+            let localDataCache = { notices: [], materials: [], teachers: [] };
+            
+            const showModal = (title, formHTML, editData = null) => {
+                modalTitle.textContent = title;
+                modalForm.innerHTML = formHTML;
+                if (editData) {
+                    Object.keys(editData).forEach(key => {
+                        const input = modalForm.querySelector(`[name="${key}"]`);
+                        if (input) input.value = editData[key];
+                    });
+                }
+                formModal.classList.remove('hidden');
+                modalContent.classList.remove('modal-leave');
+                modalContent.classList.add('modal-enter');
+            };
+            
+            const hideModal = () => {
+                modalContent.classList.remove('modal-enter');
+                modalContent.classList.add('modal-leave');
+                setTimeout(() => {
+                    formModal.classList.add('hidden');
+                    modalForm.reset();
+                    currentEditingId = null;
+                }, 200);
+            };
+            
+            modalCancelBtn.addEventListener('click', hideModal);
+            modalCloseButton.addEventListener('click', hideModal); // New listener for the close button
+            formModal.addEventListener('click', (e) => {
+                if (e.target === formModal) hideModal();
+            });
+
+            const getFormHTML = (type) => { 
+                const baseInputClasses = "mt-1 block w-full p-2 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-slate-50 dark:bg-slate-700";
+                const baseLabelClasses = "block text-sm font-medium text-slate-700 dark:text-slate-200";
+                
+                switch(type) {
+                    case 'notice':
+                        return `
+                            <div class="space-y-4">
+                                <div><label class="${baseLabelClasses}" for="title">Title</label><input type="text" name="title" required class="${baseInputClasses}"></div>
+                                <div><label class="${baseLabelClasses}" for="description">Description</label><textarea name="description" rows="3" required class="${baseInputClasses}"></textarea></div>
+                                <div><label class="${baseLabelClasses}" for="postedBy">Posted By</label><input type="text" name="postedBy" required class="${baseInputClasses}"></div>
+                                <div><label class="${baseLabelClasses}" for="date">Date</label><input type="date" name="date" required class="${baseInputClasses}" value="${new Date().toISOString().substring(0, 10)}"></div>
+                            </div>`;
+                    case 'material':
+                         return `
+                            <div class="space-y-4">
+                                <div><label class="${baseLabelClasses}" for="title">Title</label><input type="text" name="title" required class="${baseInputClasses}"></div>
+                                <div><label class="${baseLabelClasses}" for="subject">Subject</label><input type="text" name="subject" required class="${baseInputClasses}"></div>
+                                <div><label class="${baseLabelClasses}" for="uploadedBy">Uploaded By</label><input type="text" name="uploadedBy" required class="${baseInputClasses}"></div>
+                                <div><label class="${baseLabelClasses}" for="fileUrl">File URL (e.g., Google Drive link)</label><input type="url" name="fileUrl" required class="${baseInputClasses}"></div>
+                            </div>`;
+                    case 'teacher':
+                        return `
+                            <div class="space-y-4">
+                                <div><label class="${baseLabelClasses}" for="name">Name</label><input type="text" name="name" required class="${baseInputClasses}"></div>
+                                <div><label class="${baseLabelClasses}" for="email">Email</label><input type="email" name="email" required class="${baseInputClasses}"></div>
+                                <div><label class="${baseLabelClasses}" for="subject">Subject</label><input type="text" name="subject" required class="${baseInputClasses}"></div>
+                            </div>`;
+                    default: return '';
+                }
+            };
+            
+            modalForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const formData = new FormData(modalForm);
+                const data = Object.fromEntries(formData.entries());
+                const type = modalForm.dataset.type;
+                const collectionName = `${type}s`;
+                
+                try {
+                    if (currentEditingId) {
+                        const docRef = doc(db, collectionName, currentEditingId);
+                        await updateDoc(docRef, data);
+                    } else {
+                        await addDoc(collection(db, collectionName), data);
+                    }
+                    hideModal();
+                } catch (error) {
+                    console.error("Error saving document: ", error);
+                    alert("There was an error saving the data.");
+                }
+            });
+
+            // --- CONFIRMATION MODAL LOGIC ---
+            const showConfirmModal = (title) => {
+                return new Promise((resolve) => {
+                    confirmModalTitle.textContent = title;
+                    confirmModal.classList.remove('hidden');
+                    confirmModal.querySelector('#confirm-modal-content').classList.add('modal-enter');
+                    deleteResolver = resolve;
+                });
+            };
+
+            const hideConfirmModal = () => {
+                 confirmModal.querySelector('#confirm-modal-content').classList.remove('modal-enter');
+                 confirmModal.querySelector('#confirm-modal-content').classList.add('modal-leave');
+                setTimeout(() => {
+                    confirmModal.classList.add('hidden');
+                }, 200);
+            };
+
+            confirmDeleteBtn.addEventListener('click', () => {
+                if (deleteResolver) deleteResolver(true);
+                hideConfirmModal();
+            });
+
+            cancelDeleteBtn.addEventListener('click', () => {
+                if (deleteResolver) deleteResolver(false);
+                hideConfirmModal();
+            });
+
+
+            // --- EVENT DELEGATION FOR CRUD ---
+            document.getElementById('admin-panel').addEventListener('click', async (e) => {
+                const target = e.target;
+                const type = target.dataset.type;
+                const id = target.dataset.id;
+                const collectionName = `${type}s`;
+
+                // Add Buttons
+                if (target.id === 'add-notice-btn') {
+                    modalForm.dataset.type = 'notice';
+                    showModal('Add New Notice', getFormHTML('notice'));
+                } else if (target.id === 'add-material-btn') {
+                    modalForm.dataset.type = 'material';
+                    showModal('Add New Material', getFormHTML('material'));
+                } else if (target.id === 'add-teacher-btn') {
+                    modalForm.dataset.type = 'teacher';
+                    showModal('Add New Teacher', getFormHTML('teacher'));
+                }
+
+                // Edit Buttons
+                else if (target.classList.contains('edit-btn')) {
+                    currentEditingId = id;
+                    // Ensure the correct cache is used
+                    const item = localDataCache[collectionName] ? localDataCache[collectionName].find(i => i.id === id) : null;
+                    if (item) {
+                        modalForm.dataset.type = type;
+                        showModal(`Edit ${type.charAt(0).toUpperCase() + type.slice(1)}`, getFormHTML(type), item);
+                    } else {
+                        console.error(`Item with ID ${id} not found in cache for ${collectionName}.`);
+                    }
+                }
+
+                // Delete Buttons
+                else if (target.classList.contains('delete-btn')) {
+                    const confirmed = await showConfirmModal(`Are you sure you want to delete this ${type}?`);
+                    if (confirmed) {
+                        try {
+                            const docRef = doc(db, collectionName, id);
+                            await deleteDoc(docRef);
+                        } catch (error) {
+                            console.error("Error deleting document: ", error);
+                            alert("There was an error deleting the data.");
+                        }
+                    }
+                }
+            });
+
+            // --- INITIALIZATION & REAL-TIME LISTENERS ---
+            const initializeApp = () => {
+                switchView('dashboard');
+                
+                // Listen for notices
+                onSnapshot(collection(db, 'notices'), (snapshot) => {
+                    const notices = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    localDataCache.notices = notices;
+                    document.getElementById('total-notices').textContent = notices.length;
+                    renderNoticesTable(notices);
+                });
+
+                // Listen for materials
+                onSnapshot(collection(db, 'materials'), (snapshot) => {
+                    const materials = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    localDataCache.materials = materials;
+                    document.getElementById('total-materials').textContent = materials.length;
+                    renderMaterialsTable(materials);
+                });
+
+                // Listen for teachers
+                onSnapshot(collection(db, 'teachers'), (snapshot) => {
+                    const teachers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    localDataCache.teachers = teachers;
+                    document.getElementById('total-teachers').textContent = teachers.length;
+                    renderTeachersTable(teachers);
+                });
+            };
+        });
+    </script>
+</body>
+</html>
